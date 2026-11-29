@@ -2803,3 +2803,6 @@ body:has(.admin):not(:has(.adm-gate)) {
 /* Reimbursement form: the file picker's button in the site's style */
 .form-card input[type=file] { padding: 10px; }
 .form-card input[type=file]::file-selector-button { margin-right: 12px; padding: 9px 18px; border: 0; border-radius: 30px; background: var(--ink); color: #fff; font: 500 14px var(--font); cursor: pointer; }
+.admin .adm-user { width: 100%; margin-bottom: 12px; }
+.adm-login-pw { display: flex; gap: 10px; align-items: center; }
+.adm-login-pw input { flex: 1 1 auto; min-width: 0; }

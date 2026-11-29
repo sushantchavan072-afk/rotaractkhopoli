@@ -1,4 +1,4 @@
-import { isAdmin, sameOrigin, json } from '../../../../lib/admin/auth';
+import { currentUser, sameOrigin, json } from '../../../../lib/admin/auth';
 import { githubConfigured, GitHubError } from '../../../../lib/admin/github';
 import { financeReady, LockedError } from '../../../../lib/admin/finance';
 import { listRequests, changeRequest } from '../../../../lib/admin/joins';
@@ -19,7 +19,7 @@ const failed = (e) => {
 };
 
 export async function GET(request) {
-  if (!isAdmin(request)) return json({ error: 'Please sign in again.' }, 401);
+  if (!(await currentUser(request))) return json({ error: 'Please sign in again.' }, 401);
   if (!githubConfigured() || !financeReady()) return json({ requests: [], ready: false });
   try {
     return json({ requests: await listRequests(), ready: true });
@@ -30,7 +30,7 @@ export async function GET(request) {
 
 export async function POST(request) {
   if (!sameOrigin(request)) return json({ error: 'Not allowed.' }, 403);
-  if (!isAdmin(request)) return json({ error: 'Please sign in again.' }, 401);
+  if (!(await currentUser(request))) return json({ error: 'Please sign in again.' }, 401);
   if (!githubConfigured()) return json({ error: 'Saving is not switched on yet: GITHUB_TOKEN is not set in Vercel.' }, 503);
   const body = await request.json().catch(() => null);
   try {

@@ -57,6 +57,7 @@ const forSaving = (kind, value) => (kind !== 'events' ? value : value.map((e) =>
 const snapshot = (draft) => Object.fromEntries(Object.keys(KINDS).map((k) => [k, JSON.stringify(draft[k])]));
 
 function SignIn({ onDone, notConfigured }) {
+  const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -66,7 +67,7 @@ function SignIn({ onDone, notConfigured }) {
     e.preventDefault();
     setBusy(true);
     setError('');
-    try { await api('POST', '/api/admin/session', { password }); onDone(); } catch (err) { setError(err.message); setBusy(false); }
+    try { await api('POST', '/api/admin/session', { username, password }); onDone(); } catch (err) { setError(err.message); setBusy(false); }
   };
   if (notConfigured) {
     return (
@@ -77,12 +78,13 @@ function SignIn({ onDone, notConfigured }) {
   }
   return (
     <form className="adm-signin" onSubmit={submit}>
+      <input className="adm-user" aria-label="Username" placeholder="Username (leave empty for the main admin)" autoComplete="username" autoCapitalize="none" value={username} onChange={(e) => setUsername(e.target.value)} />
       <div className="adm-pass">
         <input type={show ? 'text' : 'password'} aria-label="Password" placeholder="Password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} />
         <button type="button" className="adm-pass-eye" aria-label={show ? 'Hide the password' : 'Show the password'} onClick={() => setShow((v) => !v)}>{show ? <FaRegEye size={17} /> : <FaRegEyeSlash size={17} />}</button>
       </div>
       <button type="button" className="adm-forgot" onClick={() => setForgot((v) => !v)}>Forgot password?</button>
-      {forgot && <p className="adm-forgot-hint">Ask the club President or Secretary. The password is set in Vercel, under ADMIN_PASSWORD.</p>}
+      {forgot && <p className="adm-forgot-hint">Core members: ask the club President for a new password. The main admin password is set in Vercel, under ADMIN_PASSWORD.</p>}
       {error && <p className="adm-error" role="alert">{error}</p>}
       <button type="submit" className="adm-login-btn" disabled={busy}>
         {busy ? <span className="adm-spinner" aria-hidden="true" /> : <FaArrowRightToBracket size={16} aria-hidden="true" />}
@@ -463,7 +465,7 @@ export default function AdminApp() {
             <a className="adm-side-item" href="/" target="_blank" rel="noreferrer" title="View website"><FaArrowUpRightFromSquare size={14} aria-hidden="true" /><span className="adm-side-text">View website</span></a>
           </div>
           <div className="adm-side-foot">
-            <button type="button" className="adm-side-item adm-side-signout" title="Sign out" onClick={signOut}><FaRightFromBracket size={16} aria-hidden="true" /><span className="adm-side-text">Sign out</span></button>
+            <button type="button" className="adm-side-item adm-side-signout" title={status?.user ? `Signed in as ${status.user.name}` : 'Sign out'} onClick={signOut}><FaRightFromBracket size={16} aria-hidden="true" /><span className="adm-side-text">Sign out</span></button>
           </div>
         </aside>
         <div className="adm-panel">
@@ -498,7 +500,7 @@ export default function AdminApp() {
           {view === 'reviews' && <ReviewsTab reviews={draft.reviews} update={update('reviews')} />}
           {view === 'site' && <DetailsTab site={draft.site} update={update('site')} />}
           {view === 'members' && (draft.finance
-            ? <MembersTab finance={draft.finance} update={update('finance')} team={draft.team} joins={joins} setJoins={setJoins} joinsReady={joinsReady} joinsError={joinsError} notify={notify} rupees={rupees} rotaractYearOf={rotaractYearOf} page={membersPage} setPage={setMembersPage} ready={financeReady && status.canSave} />
+            ? <MembersTab mainAdmin={status.user?.role === 'admin'} finance={draft.finance} update={update('finance')} team={draft.team} joins={joins} setJoins={setJoins} joinsReady={joinsReady} joinsError={joinsError} notify={notify} rupees={rupees} rotaractYearOf={rotaractYearOf} page={membersPage} setPage={setMembersPage} ready={financeReady && status.canSave} />
             : <p className="adm-notice">The member list couldn’t be opened. {message?.text}</p>)}
           {view === 'finance' && (draft.finance
             ? <FinanceTab finance={draft.finance} events={draft.events} update={update('finance')} ready={financeReady && status.canSave} page={financePage} setPage={setFinancePage} people={people} />

@@ -1,9 +1,9 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { FaCakeCandles, FaChevronLeft, FaEnvelope, FaPhone, FaPlus, FaTrashCan, FaUsers, FaWhatsapp } from 'react-icons/fa6';
 import { DatePicker, PillSelect, Segmented } from '../ui';
-import { Badge, Empty, Field, SectionHead, niceDate, plural, tag, todayIso } from './shared';
+import { Badge, Empty, Field, SectionHead, api, niceDate, plural, tag, todayIso } from './shared';
 import { LISTS } from './team';
 
 /**
@@ -309,7 +309,58 @@ function Requests({ joins, setJoins, members, onJoined, notify, ready, error }) 
   );
 }
 
-export default function MembersTab({ finance, update, team, joins, setJoins, joinsReady, joinsError, notify, rupees, rotaractYearOf, page, setPage, ready }) {
+/** Core members' own Admin Portal logins (main admin only). Changes are saved straight away. */
+const WORDS = ['mango', 'river', 'lantern', 'seven', 'tiger', 'cloud', 'maple', 'ocean', 'pepper', 'rocket', 'silver', 'garden', 'monsoon', 'kite', 'temple', 'violet'];
+// A four-word password that is easy to read out and type (crypto.getRandomValues, not Math.random).
+const suggest = () => Array.from(crypto.getRandomValues(new Uint32Array(4)), (n) => WORDS[n % WORDS.length]).join('-');
+
+function Logins({ notify }) {
+  const [logins, setLogins] = useState(null);
+  const [loadError, setLoadError] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [form, setForm] = useState({ name: '', username: '', password: '' });
+  useEffect(() => { api('GET', '/api/admin/logins').then((r) => setLogins(r.logins), (err) => { setLoadError(err.message); setLogins([]); }); }, []);
+  const send = async (body, done) => {
+    setBusy(true);
+    try { setLogins((await api('POST', '/api/admin/logins', body)).logins); done?.(); } catch (err) { notify(err.message); } finally { setBusy(false); }
+  };
+  const share = (who, user, pw) => window.prompt(`Give ${who} these details (copy them now; the password is not shown again):`, `Admin Portal: ${window.location.origin}/admin\nUsername: ${user}\nPassword: ${pw}`);
+  return (
+    <>
+      <section className="adm-card">
+        <h3>Add a login</h3>
+        <p className="adm-hint">Each core member signs in with their own username and password and can use the whole portal. Every save shows who made it. Only you (the main admin) see this page.</p>
+        <div className="adm-grid">
+          <Field label="Name">{(id) => <input id={id} value={form.name} maxLength={80} placeholder="For example: Rtr. Priya Patil" onChange={(e) => setForm({ ...form, name: e.target.value })} />}</Field>
+          <Field label="Username">{(id) => <input id={id} value={form.username} maxLength={30} autoCapitalize="none" placeholder="For example: priya" onChange={(e) => setForm({ ...form, username: e.target.value.toLowerCase() })} />}</Field>
+          <Field label="Password" hint="At least 10 characters." wide>{(id) => (
+            <span className="adm-login-pw"><input id={id} value={form.password} maxLength={100} onChange={(e) => setForm({ ...form, password: e.target.value })} /><button type="button" className="adm-btn is-ghost is-small" onClick={() => setForm({ ...form, password: suggest() })}>Suggest one</button></span>
+          )}</Field>
+        </div>
+        <button type="button" className="adm-btn" disabled={busy || !form.name || !form.username || form.password.length < 10} onClick={() => send({ action: 'add', ...form }, () => { share(form.name, form.username, form.password); setForm({ name: '', username: '', password: '' }); })}><FaPlus size={11} aria-hidden="true" /> Add login</button>
+      </section>
+      {loadError && <p className="adm-notice">Logins couldn’t be loaded: {loadError}</p>}
+      {logins === null ? <p className="adm-hint">Loading logins…</p> : !logins.length ? <Empty title="No personal logins yet.">Until you add some, everyone uses the main admin password.</Empty> : (
+        <section className="adm-card">
+          <h3>Logins ({logins.length})</h3>
+          <ul className="adm-dues">
+            {logins.map((l) => (
+              <li key={l.id}>
+                <span className="adm-dues-who"><strong>{l.name}</strong><span>Username: {l.username} · added {niceDate(l.at.slice(0, 10))}</span></span>
+                <span className="adm-dues-actions">
+                  <button type="button" className="adm-link" disabled={busy} onClick={() => { const pw = suggest(); if (window.confirm(`Give ${l.name} a new password? Their old one stops working within a minute.`)) send({ action: 'password', id: l.id, password: pw }, () => share(l.name, l.username, pw)); }}>New password</button>
+                  <button type="button" className="adm-link is-danger" disabled={busy} onClick={() => { if (window.confirm(`Remove ${l.name}'s login? They are signed out within a minute.`)) send({ action: 'remove', id: l.id }); }}>Remove</button>
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+    </>
+  );
+}
+
+export default function MembersTab({ mainAdmin, finance, update, team, joins, setJoins, joinsReady, joinsError, notify, rupees, rotaractYearOf, page, setPage, ready }) {
   const [editing, setEditing] = useState(null);
   const members = finance.members ?? [];
   const thisYear = rotaractYearOf(todayIso());
@@ -339,10 +390,11 @@ export default function MembersTab({ finance, update, team, joins, setJoins, joi
       <SectionHead title="Members" desc={`${plural(members.filter((m) => !m.left).length, 'active member')}. Private: stored encrypted, only visible here.`} />
       {!ready && <p className="adm-notice">The member list needs saving switched on (GITHUB_TOKEN) and a key (FINANCE_KEY, or the admin password).</p>}
       <div className="adm-toolbar">
-        <Segmented label="Page" options={[['list', 'Members'], ['dues', 'Dues'], ['requests', newCount ? `Join requests (${newCount} new)` : 'Join requests']]} value={page} onChange={setPage} />
+        <Segmented label="Page" options={[['list', 'Members'], ['dues', 'Dues'], ['requests', newCount ? `Join requests (${newCount} new)` : 'Join requests'], ...(mainAdmin ? [['logins', 'Logins']] : [])]} value={page} onChange={setPage} />
       </div>
       {page === 'list' && <MemberList finance={finance} update={update} team={team} year={thisYear} rotaractYearOf={rotaractYearOf} rupees={rupees} onEdit={(id) => { setEditing(id); window.scrollTo({ top: 0, behavior: 'smooth' }); }} />}
       {page === 'dues' && <Dues finance={finance} update={update} year={year} years={years} setYear={setYear} rotaractYearOf={rotaractYearOf} rupees={rupees} />}
+      {page === 'logins' && mainAdmin && <Logins notify={notify} />}
       {page === 'requests' && <Requests joins={joins} setJoins={setJoins} members={members} onJoined={onJoined} notify={notify} ready={joinsReady} error={joinsError} />}
     </div>
   );
