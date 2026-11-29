@@ -997,7 +997,7 @@ export function ClaimForm({ events }) {
         <div className="field"><label htmlFor="c-receipt">Photo of the receipt</label><input id="c-receipt" name="receipt" type="file" accept="image/*" required /><small className="hint">A clear photo of the bill. It is stored privately; only the club’s board can see it.</small></div>
         <button type="submit" className="submit-btn" disabled={state.kind === 'sending'}>{state.kind === 'sending' ? 'Sending…' : 'Send claim'} <ArrowUpRight size={18} aria-hidden="true" /></button>
         <p className={`form-status ${state.kind === 'error' ? 'is-error' : ''}`} role="status" aria-live="polite">
-          {state.kind === 'sent' && <Check size={16} aria-hidden="true" />} {state.text}
+          {state.text && <>{state.kind === 'sent' && <Check size={16} aria-hidden="true" />}{state.text}</>}
         </p>
       </form>
     </div>
