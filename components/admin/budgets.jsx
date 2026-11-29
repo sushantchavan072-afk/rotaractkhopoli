@@ -108,7 +108,7 @@ export default function Budgets({ finance, year, years, update, rupees, rotaract
       <div className="adm-stats adm-money adm-budget-stats">
         <div className="adm-stat is-static"><span className="adm-stat-label">Total budget</span><strong>{rupees(allotted)}</strong><span className="adm-stat-sub">For {year}</span></div>
         <div className="adm-stat is-static"><span className="adm-stat-label">Spent</span><strong className={spent ? 'is-out' : ''}>{rupees(spent)}</strong><span className="adm-stat-sub">{allotted ? `${Math.round((spent / allotted) * 100)}% of the budget` : 'Set the amounts below'}</span></div>
-        <div className="adm-stat is-static"><span className="adm-stat-label">{left < 0 ? 'Over budget by' : 'Left'}</span><strong className={left < 0 ? 'is-out' : 'is-in'}>{rupees(Math.abs(left))}</strong><span className="adm-stat-sub">{Math.round(progress * 100)}% of the year gone</span></div>
+        <div className="adm-stat is-static"><span className="adm-stat-label">{left < 0 ? 'Over budget by' : 'Left'}</span><strong className={left < 0 ? 'is-out' : 'is-in'}>{rupees(Math.abs(left))}</strong><span className="adm-stat-sub">Year ends 30 June {Number(year.slice(0, 4)) + 1}</span></div>
       </div>
 
       {(allotted > available && available > 0) && <p className="adm-notice">The budgets add up to {rupees(allotted - available)} more than the money the club has this year (opening balance + income).</p>}
