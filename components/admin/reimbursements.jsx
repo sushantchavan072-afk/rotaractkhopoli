@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { FaChevronLeft, FaPlus, FaTrashCan } from 'react-icons/fa6';
 import { DatePicker, PillSelect, Segmented } from '../ui';
 import { Badge, Empty, Field, PhotoButton, api, niceDate, plural, preparePhoto, tag, todayIso } from './shared';
@@ -86,6 +86,9 @@ export default function Reimbursements({ finance, update, events, people, catego
   const owed = owedClaims(finance);
   const current = editing ? claims.find((c) => c.id === editing) : null;
   const setClaims = (fn) => update((f) => ({ ...f, claims: fn(f.claims ?? []) }));
+  // Requests sent from the website's /reimbursement page. Hidden once a claim points to them.
+  const [requests, setRequests] = useState([]);
+  useEffect(() => { api('GET', '/api/admin/claim-requests').then((r) => setRequests(r.requests ?? []), () => {}); }, []);
   const setClaim = (id, patch) => setClaims((list) => list.map((c) => (c.id === id ? { ...c, ...patch } : c)));
 
   if (current) {
@@ -115,6 +118,17 @@ export default function Reimbursements({ finance, update, events, people, catego
     if (!window.confirm('Mark this as not paid? Its expense is removed from the finance sheet.')) return;
     update((f) => ({ ...f, entries: f.entries.filter((e) => e.id !== c.entry), claims: (f.claims ?? []).map((x) => (x.id === c.id ? { ...x, status: 'approved', entry: undefined } : x)) }));
   };
+  const inbox = requests.filter((r) => !claims.some((c) => c.request === r.id));
+  const accept = (r) => {
+    const heads = headsFor(finance, rotaractYearOf(r.date));
+    const ev = events.find((e) => e.title === r.event);
+    const code = ev ? headForAvenue(ev.avenue) : '';
+    setClaims((list) => [{ ...blankClaim(), date: r.date, person: r.member, amount: r.amount, description: r.description, receipt: r.receipt, request: r.id, ...(r.event ? { event: r.event } : {}), ...(code && heads.some((h) => h.code === code) ? { avenue: code } : {}) }, ...list]);
+  };
+  const reject = async (r) => {
+    if (!window.confirm(`Reject ${r.member}'s claim for ${rupees(r.amount)}? It is removed from the list.`)) return;
+    try { setRequests((await api('POST', '/api/admin/claim-requests', { id: r.id })).requests); } catch (err) { window.alert(err.message); }
+  };
   const add = () => { const c = blankClaim(); setClaims((list) => [c, ...list]); setEditing(c.id); window.scrollTo({ top: 0, behavior: 'smooth' }); };
 
   const byPerson = [...owed.reduce((m, c) => m.set(c.person, [...(m.get(c.person) ?? []), c]), new Map())].sort((a, b) => b[1].reduce((n, c) => n + Number(c.amount), 0) - a[1].reduce((n, c) => n + Number(c.amount), 0));
@@ -130,6 +144,24 @@ export default function Reimbursements({ finance, update, events, people, catego
         <div className="adm-stat is-static"><span className="adm-stat-label">Paid back this year</span><strong>{rupees(paidThisYear)}</strong><span className="adm-stat-sub">{rotaractYearOf(today)}</span></div>
       </div>
 
+      {inbox.length > 0 && (
+        <section className="adm-card">
+          <h3>From the website ({inbox.length})</h3>
+          <p className="adm-hint">Sent by members on the Reimbursement page. “Add” makes it a claim below; save to keep it.</p>
+          <ul className="adm-dues">
+            {inbox.map((r) => (
+              <li key={r.id}>
+                <span className="adm-dues-who"><strong>{r.member} · {rupees(r.amount)}</strong><span>{r.description} · bill of {niceDate(r.date)}{r.event ? ` · ${r.event}` : ''}</span></span>
+                <span className="adm-dues-actions">
+                  <a className="adm-link" href={`/api/admin/receipts?id=${r.receipt}`} target="_blank" rel="noreferrer">Receipt</a>
+                  <button type="button" className="adm-btn is-small" onClick={() => accept(r)}>Add</button>
+                  <button type="button" className="adm-link is-danger" onClick={() => reject(r)}>Reject</button>
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
       {byPerson.length > 0 && (
         <section className="adm-card">
           <h3>Who is owed</h3>

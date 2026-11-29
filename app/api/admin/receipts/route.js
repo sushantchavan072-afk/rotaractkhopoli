@@ -1,7 +1,7 @@
 import { randomBytes } from 'node:crypto';
 import { isAdmin, sameOrigin, json } from '../../../../lib/admin/auth';
 import { githubConfigured, readText, commitFiles, GitHubError } from '../../../../lib/admin/github';
-import { financeReady, encrypt, decrypt, LockedError } from '../../../../lib/admin/finance';
+import { financeReady, encrypt, decrypt, LockedError, receiptPath as file, isJpeg } from '../../../../lib/admin/finance';
 
 /**
  * Receipt photos for reimbursement claims, kept ENCRYPTED in data/private/receipts (bills are private).
@@ -12,7 +12,6 @@ export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
 
-const file = (id) => `data/private/receipts/${id}.enc.json`;
 const MAX = 3 * 1024 * 1024; // base64 characters
 
 export async function GET(request) {
@@ -36,8 +35,7 @@ export async function POST(request) {
   if (!githubConfigured() || !financeReady()) return json({ error: 'Saving receipts needs GITHUB_TOKEN and a key (FINANCE_KEY, or the admin password).' }, 503);
   const body = await request.json().catch(() => null);
   const data = typeof body?.data === 'string' ? body.data : '';
-  const bytes = Buffer.from(data, 'base64');
-  if (!data || data.length > MAX || bytes[0] !== 0xff || bytes[1] !== 0xd8 || bytes[2] !== 0xff) return json({ error: 'Please choose a photo of the receipt.' }, 400);
+  if (!data || data.length > MAX || !isJpeg(data)) return json({ error: 'Please choose a photo of the receipt.' }, 400);
   const id = `rc-${Date.now().toString(36)}-${randomBytes(4).toString('hex')}`;
   try {
     // shortcut: a receipt whose claim is never saved stays in the repo (encrypted, unused); add cleanup if it piles up.

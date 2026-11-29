@@ -20,7 +20,7 @@ import {
 } from '../data/club';
 import {
   Btn, Eyebrow, Intro, Section, PageHero, Photo, FaqList, FaqSearch, MailForm, NoteWall, LeaderLetter, SocialLinks,
-  EventCard, EventsExplorer, EventStatus, EventActions, FamilyLogos, LogoMarquee,
+  EventCard, EventsExplorer, EventStatus, EventActions, FamilyLogos, LogoMarquee, ClaimForm,
 } from './ui';
 import { Team, WorldMap } from '@/components/ui/lazy';
 import ClubCalendar from '@/components/ui/club-calendar';
@@ -1187,3 +1187,26 @@ export function NotFound() {
   );
 }
 
+/* ======================= Reimbursement claims (members) ======================= */
+
+export function Reimbursement() {
+  const recent = eventsNewestFirst.slice(0, 15).map((e) => e.title);
+  return (
+    <>
+      <PageHero eyebrow="Members" title="Get paid back for club expenses" desc="Spent your own money on a project or meeting? Send the bill here and the Treasurer will pay you back." />
+      <Section>
+        <div className="form-layout">
+          <div>
+            <h2>How it works</h2>
+            <ol className="steps">
+              <li><strong>Send the claim</strong> with a photo of the bill. Only members on the club’s list can send one.</li>
+              <li><strong>The Treasurer checks it</strong> in the club’s records.</li>
+              <li><strong>You are paid back</strong>, usually by UPI.</li>
+            </ol>
+          </div>
+          <ClaimForm events={recent} />
+        </div>
+      </Section>
+    </>
+  );
+}

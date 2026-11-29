@@ -332,7 +332,7 @@ export function Footer() {
           </div>
           <FooterCol title="Quick Links" items={[['Sponsorship', '/sponsorship'], ['About Us', '/about'], ['Events', '/events'], ['Avenues', '/avenues']]} />
           <FooterCol title="More" items={[['Blog', '/blog'], ['Our Team', '/teams'], ['Reviews', '/reviews'], ['Gallery', '/gallery']]} />
-          <FooterCol title="Legal & Policy Links" items={[['Privacy Policy', '/privacy-policy'], ['Terms & Conditions', '/terms-and-conditions'], ['Contact Us', '/contact'], ['Admin Portal', '/admin']]} />
+          <FooterCol title="Legal & Policy Links" items={[['Privacy Policy', '/privacy-policy'], ['Terms & Conditions', '/terms-and-conditions'], ['Contact Us', '/contact'], ['Reimbursement claim', '/reimbursement'], ['Admin Portal', '/admin']]} />
         </div>
         <div className="footer-bottom">
           <span>© {new Date().getFullYear()} {club.name} · Club ID {club.clubId} · {club.district}</span>
@@ -952,6 +952,54 @@ export function PillSelect({ id, name, options, value: controlled, defaultValue,
         </ul>,
         document.body,
       )}
+    </div>
+  );
+}
+
+/** /reimbursement: a member asks to be paid back, with a photo of the bill (lands in the Admin Portal). */
+export function ClaimForm({ events }) {
+  const [state, setState] = useState({ kind: 'idle', text: '' });
+  const [date, setDate] = useState('');
+  const [event, setEvent] = useState('Not for an event');
+  const formRef = useRef(null);
+  async function onSubmit(e) {
+    e.preventDefault();
+    const data = new FormData(e.currentTarget);
+    const file = data.get('receipt');
+    if (!date) { setState({ kind: 'error', text: 'Please choose the date on the bill.' }); return; }
+    if (!(file instanceof File) || !file.size) { setState({ kind: 'error', text: 'Please add a photo of the receipt.' }); return; }
+    setState({ kind: 'sending', text: '' });
+    try {
+      const { preparePhoto } = await import('./admin/shared');
+      const { data: receipt } = await preparePhoto(file, { max: 1600 });
+      const res = await fetch('/api/claim', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name: data.get('name'), phone: data.get('phone'), description: data.get('description'), amount: data.get('amount'), date, event: event === 'Not for an event' ? '' : event, receipt, website: data.get('website') }),
+      });
+      const out = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(out.error || 'Sorry, that did not go through. Please try again.');
+      formRef.current?.reset(); setDate(''); setEvent('Not for an event');
+      setState({ kind: 'sent', text: 'Sent. The Treasurer will check it and pay you back; you’ll hear from the club once it’s done.' });
+    } catch (err) { setState({ kind: 'error', text: err.message }); }
+  }
+  return (
+    <div className="form-card">
+      <h2>Ask to be paid back</h2>
+      <p>For money you spent from your own pocket on club work. Use the phone number the club has for you.</p>
+      <form ref={formRef} onSubmit={onSubmit}>
+        <input className="form-trap" type="text" name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" />
+        <div className="field"><label htmlFor="c-name">Your name</label><input id="c-name" name="name" required autoComplete="name" placeholder="Full name" /></div>
+        <div className="field"><label htmlFor="c-phone">Your phone</label><input id="c-phone" name="phone" type="tel" required pattern="[0-9]{10}" title="Enter a 10-digit phone number" autoComplete="tel-national" placeholder="10-digit mobile number" /></div>
+        <div className="field"><label htmlFor="c-desc">What it was for</label><input id="c-desc" name="description" required minLength={3} maxLength={200} placeholder="For example: Banners for the blood donation camp" /></div>
+        <div className="field"><label htmlFor="c-amount">Amount (₹)</label><input id="c-amount" name="amount" required inputMode="decimal" pattern="[0-9]+(\.[0-9]{1,2})?" title="Numbers only, for example 450" placeholder="0" /></div>
+        <div className="field"><label htmlFor="c-date">Date on the bill</label><DatePicker id="c-date" ariaLabel="Date on the bill" value={date} max={new Date().toISOString().slice(0, 10)} onChange={setDate} /></div>
+        <div className="field"><label htmlFor="c-event">Event <span className="optional">(optional)</span></label><PillSelect id="c-event" options={['Not for an event', ...events]} value={event} ariaLabel="Event" onChange={setEvent} /></div>
+        <div className="field"><label htmlFor="c-receipt">Photo of the receipt</label><input id="c-receipt" name="receipt" type="file" accept="image/*" required /><small className="hint">A clear photo of the bill. It is stored privately; only the club’s board can see it.</small></div>
+        <button type="submit" className="submit-btn" disabled={state.kind === 'sending'}>{state.kind === 'sending' ? 'Sending…' : 'Send claim'} <ArrowUpRight size={18} aria-hidden="true" /></button>
+        <p className={`form-status ${state.kind === 'error' ? 'is-error' : ''}`} role="status" aria-live="polite">
+          {state.kind === 'sent' && <Check size={16} aria-hidden="true" />} {state.text}
+        </p>
+      </form>
     </div>
   );
 }
