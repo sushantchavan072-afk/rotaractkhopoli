@@ -150,7 +150,7 @@ export default function Budgets({ finance, year, years, update, rupees, rotaract
               <li key={h.code} className={`adm-brow is-${state.tone}`}>
                 <div className="adm-brow-top">
                   <strong className="adm-brow-name">{h.name}</strong>
-                  <label className="adm-brow-amount"><span aria-hidden="true">₹</span><input inputMode="decimal" aria-label={`Budget for ${h.name}`} placeholder="0" value={h.amount || ''} onChange={(e) => setHead(h.code, { amount: e.target.value.replace(/[^\d.]/g, '').replace(/(\..*)\./g, '$1') })} /></label>
+                  <label className="adm-brow-amount"><span aria-hidden="true">₹</span><input inputMode="decimal" aria-label={`Budget for ${h.name}`} value={h.amount || '0'} onFocus={(e) => e.target.select()} onChange={(e) => setHead(h.code, { amount: e.target.value.replace(/[^\d.]/g, '').replace(/(\..*)\./g, '$1').replace(/^0+(?=\d)/, '') })} /></label>
                 </div>
                 <span className="adm-budget-bar" aria-hidden="true"><i style={{ transform: `scaleX(${pct / 100})` }} /></span>
                 <div className="adm-brow-foot">

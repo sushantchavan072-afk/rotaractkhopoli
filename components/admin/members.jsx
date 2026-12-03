@@ -190,7 +190,7 @@ function Dues({ finance, update, year, years, setYear, rotaractYearOf, rupees })
     <>
       <div className="adm-toolbar">
         <div className="adm-year"><span className="adm-label">Rotaract year</span><PillSelect options={years} value={year} ariaLabel="Rotaract year" onChange={setYear} /></div>
-        <label className="adm-dues-fee">Dues per member <span className="adm-brow-amount"><span aria-hidden="true">₹</span><input inputMode="decimal" aria-label={`Dues per member for ${year}`} placeholder="0" value={fee || ''} onChange={(e) => setDues((d) => ({ ...d, fee: e.target.value.replace(/[^\d.]/g, '').replace(/(\..*)\./g, '$1') }))} /></span></label>
+        <label className="adm-dues-fee">Dues per member <span className="adm-brow-amount"><span aria-hidden="true">₹</span><input inputMode="decimal" aria-label={`Dues per member for ${year}`} value={fee || '0'} onFocus={(e) => e.target.select()} onChange={(e) => setDues((d) => ({ ...d, fee: e.target.value.replace(/[^\d.]/g, '').replace(/(\..*)\./g, '$1').replace(/^0+(?=\d)/, '') }))} /></span></label>
       </div>
       <div className="adm-stats adm-money adm-budget-stats">
         <div className="adm-stat is-static"><span className="adm-stat-label">Collected</span><strong className={collected ? 'is-in' : ''}>{rupees(collected)}</strong><span className="adm-stat-sub">{rows.length - pending.length} of {rows.length} paid</span></div>

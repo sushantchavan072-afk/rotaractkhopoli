@@ -2817,3 +2817,10 @@ body:has(.admin):not(:has(.adm-gate)) {
 .adm-menu-icon { flex: none; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 1px solid var(--line-strong); border-radius: 50%; background: var(--surface); color: var(--ink); cursor: pointer; transition: border-color .2s, background-color .2s; }
 .adm-menu-icon:hover, .adm-menu-icon[aria-expanded='true'] { border-color: var(--ink); }
 .adm-menu-icon:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+
+/* Amounts typed straight into a card read as plain text (like the card values beside them); a dashed line on
+   hover and focus shows they can be changed. */
+.admin .adm-stat .adm-money-input { gap: 2px; font: 500 2.7rem/1.05 var(--font-head); letter-spacing: -.02em; }
+.admin .adm-stat .adm-money-input input { min-width: 0; padding: 0; border: 0; border-bottom: 1.5px dashed transparent; border-radius: 0; background: transparent; box-shadow: none; color: var(--ink); font: inherit; letter-spacing: inherit; cursor: text; }
+.admin .adm-stat .adm-money-input input:hover, .admin .adm-stat .adm-money-input input:focus { border-bottom-color: var(--line-strong); box-shadow: none; outline: none; }
+@media (max-width: 700px) { .admin .adm-stat .adm-money-input { font-size: 2.1rem; } }

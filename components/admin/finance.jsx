@@ -132,6 +132,7 @@ export default function FinanceTab({ finance, events, update, ready, page, setPa
   const [query, setQuery] = useState('');
   const [editing, setEditing] = useState(null); // entry id
   const [claim, setClaim] = useState(null); // reimbursement being edited
+  const [editingOpening, setEditingOpening] = useState(false); // shown with commas (₹15,000) except while typing
 
   const inYear = entries.filter((e) => e.date && rotaractYearOf(e.date) === year);
   const sum = (list, type) => list.filter((e) => e.type === type).reduce((n, e) => n + (Number(e.amount) || 0), 0);
@@ -233,7 +234,7 @@ export default function FinanceTab({ finance, events, update, ready, page, setPa
         <label className="adm-stat is-static">
           <span className="adm-stat-label">Opening balance</span>
           <span className="adm-money-input">₹<input
-            inputMode="decimal" aria-label={`Opening balance for ${year}`} value={finance.openingBalances[year] ?? ''} placeholder="0"
+            inputMode="decimal" aria-label={`Opening balance for ${year}`} value={editingOpening ? (finance.openingBalances[year] ?? '') : (Number(finance.openingBalances[year]) || 0).toLocaleString('en-IN')} onFocus={(e) => { setEditingOpening(true); const el = e.target; requestAnimationFrame(() => el.select()); }} onBlur={() => setEditingOpening(false)} title="Click to change"
             onChange={(e) => { const v = e.target.value.replace(/[^\d.-]/g, '').replace(/(?!^)-/g, '').replace(/(\..*)\./g, '$1'); update((f) => ({ ...f, openingBalances: { ...f.openingBalances, [year]: v } })); }}
           /></span>
           <span className="adm-stat-sub">Money in hand and bank on 1 July</span>
