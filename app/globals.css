@@ -2830,3 +2830,18 @@ body:has(.admin):not(:has(.adm-gate)) {
 .adm-savebar, .adm-savebar.is-error { border-radius: 26px; padding-left: 22px; }
 .adm-savebar.is-error .adm-savebar-text, .adm-savebar.is-info .adm-savebar-text { line-height: 1.45; margin: 4px 0; -webkit-line-clamp: 3; }
 @media (max-width: 600px) { .adm-savebar, .adm-savebar.is-error { border-radius: 22px; padding-left: 18px; } }
+
+/* A section's page tabs and that page's own controls share one row (Members: search + add; Dues: year + fee;
+   Join requests: filter). Controls after the tabs fill the row; buttons sit at its end. Wraps on narrow screens. */
+.adm-toolbar.adm-pagebar, .admin .adm-toolbar.adm-pagebar { flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: flex-start; gap: 12px; }
+.adm-pagebar .adm-search { flex: 1 1 240px; min-width: 0; width: auto; }
+.adm-pagebar .adm-toolbar-actions, .adm-pagebar .adm-dues-fee { margin-left: auto; }
+@media (max-width: 700px) {
+  .adm-pagebar > .segmented { flex: 1 1 100%; }
+  .adm-pagebar .adm-search { flex-basis: 100%; }
+  .adm-pagebar .adm-toolbar-actions { margin-left: 0; }
+}
+/* Notes without buttons: the text uses the whole bar, with even space on both sides */
+.adm-savebar:not(:has(.adm-savebar-actions)) { padding-right: 22px; }
+.adm-savebar:not(:has(.adm-savebar-actions)) .adm-savebar-text { text-align: left; }
+@media (max-width: 600px) { .adm-savebar:not(:has(.adm-savebar-actions)) { padding-right: 18px; } }

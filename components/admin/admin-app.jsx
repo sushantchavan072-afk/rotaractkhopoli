@@ -4,7 +4,7 @@ import { useCallback, useDeferredValue, useEffect, useRef, useState } from 'reac
 import { createPortal } from 'react-dom';
 import Link from 'next/link';
 import Image from 'next/image';
-import { FaAddressCard, FaArrowLeft, FaArrowUpRightFromSquare, FaCalendarDays, FaHouse, FaImages, FaIndianRupeeSign, FaQuoteLeft, FaRightFromBracket, FaUsers, FaXmark, FaRegEye, FaRegEyeSlash, FaArrowRightToBracket, FaArrowRight, FaCircleCheck, FaPenToSquare, FaArrowsRotate, FaTableColumns, FaPlus, FaAddressBook } from 'react-icons/fa6';
+import { FaAddressCard, FaArrowLeft, FaArrowUpRightFromSquare, FaCalendarDays, FaHouse, FaImages, FaIndianRupeeSign, FaQuoteLeft, FaRightFromBracket, FaUsers, FaRegEye, FaRegEyeSlash, FaArrowRightToBracket, FaArrowRight, FaCircleCheck, FaPenToSquare, FaArrowsRotate, FaTableColumns, FaPlus, FaAddressBook } from 'react-icons/fa6';
 import EventsTab, { blankEvent } from './events';
 import TeamTab, { LISTS } from './team';
 import { GalleryTab, ReviewsTab, DetailsTab } from './more';
@@ -369,6 +369,13 @@ export default function AdminApp() {
     const t = window.setTimeout(() => setBar((b) => (b.leaving ? { ...b, on: false, leaving: false } : b)), 320);
     return () => window.clearTimeout(t);
   }, [bar.leaving]);
+  // Notes (saved, errors, tips) go away by themselves after 5 seconds; the unsaved-changes bar stays until acted on.
+  const noteKey = bar.on && !bar.leaving && bar.actions === 'close' ? `${bar.tone}|${bar.text}` : '';
+  useEffect(() => {
+    if (!noteKey) return undefined;
+    const t = window.setTimeout(() => { setMessage(null); setPublished((p) => (p ? { ...p, dismissed: true } : p)); }, 5000);
+    return () => window.clearTimeout(t);
+  }, [noteKey]);
 
   // The menus switch at once; the section itself is built in the background (it can be interrupted), so the
   // menu's animation never stutters while a long section like Team or Events is put together.
@@ -534,9 +541,6 @@ export default function AdminApp() {
               <button type="button" className="adm-link" onClick={discard}>Undo</button>
               <button type="button" className="adm-btn" onClick={save} disabled={!status.canSave}>Save changes</button>
             </span>
-          )}
-          {bar.actions === 'close' && (
-            <button type="button" className="adm-savebar-close" aria-label="Close" onClick={() => { setMessage(null); setPublished((p) => (p ? { ...p, dismissed: true } : p)); }}><FaXmark size={13} /></button>
           )}
         </div>,
         document.body,

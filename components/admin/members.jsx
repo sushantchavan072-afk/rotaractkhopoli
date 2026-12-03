@@ -94,7 +94,7 @@ function MemberEditor({ member, onChange, onDelete, onClose }) {
 
 /* ---------------- The three pages ---------------- */
 
-function MemberList({ finance, update, team, year, rotaractYearOf, rupees, onEdit }) {
+function MemberList({ tabs, finance, update, team, year, rotaractYearOf, rupees, onEdit }) {
   const [query, setQuery] = useState('');
   const members = finance.members ?? [];
   const today = todayIso();
@@ -114,6 +114,14 @@ function MemberList({ finance, update, team, year, rotaractYearOf, rupees, onEdi
 
   return (
     <>
+      <div className="adm-toolbar adm-pagebar">
+        {tabs}
+        <input className="adm-search" type="search" placeholder="Search name, phone or email" aria-label="Search members" value={query} onChange={(e) => setQuery(e.target.value)} />
+        <span className="adm-toolbar-actions">
+          {missing.length > 0 && <button type="button" className="adm-btn is-ghost is-small" onClick={importTeam}><FaUsers size={12} aria-hidden="true" /> Add {plural(missing.length, 'person', 'people')} from the Team page</button>}
+          <button type="button" className="adm-btn is-small" onClick={add}><FaPlus size={11} aria-hidden="true" /> Add a member</button>
+        </span>
+      </div>
       {soon.length > 0 && (
         <section className="adm-card adm-bdays">
           <h3><FaCakeCandles size={14} aria-hidden="true" /> Birthdays coming up</h3>
@@ -128,13 +136,6 @@ function MemberList({ finance, update, team, year, rotaractYearOf, rupees, onEdi
           </ul>
         </section>
       )}
-      <div className="adm-toolbar">
-        <input className="adm-search" type="search" placeholder="Search name, phone or email" aria-label="Search members" value={query} onChange={(e) => setQuery(e.target.value)} />
-        <span className="adm-toolbar-actions">
-          {missing.length > 0 && <button type="button" className="adm-btn is-ghost is-small" onClick={importTeam}><FaUsers size={12} aria-hidden="true" /> Add {plural(missing.length, 'person', 'people')} from the Team page</button>}
-          <button type="button" className="adm-btn is-small" onClick={add}><FaPlus size={11} aria-hidden="true" /> Add a member</button>
-        </span>
-      </div>
       {!members.length && <Empty title="No members yet.">Add the team from the Team page in one go, then add phone numbers and birthdays.</Empty>}
       <ul className="adm-list">
         {shown.map((m) => {
@@ -159,7 +160,7 @@ function MemberList({ finance, update, team, year, rotaractYearOf, rupees, onEdi
   );
 }
 
-function Dues({ finance, update, year, years, setYear, rotaractYearOf, rupees }) {
+function Dues({ tabs, finance, update, year, years, setYear, rotaractYearOf, rupees }) {
   const { fee, rows, pending, collected, owed } = duesFor(finance, year, rotaractYearOf);
   const guesses = rows.filter((r) => r.guess);
   const setDues = (fn) => update((f) => { const cur = f.dues?.[year] ?? { fee: 0, paid: {} }; return { ...f, dues: { ...(f.dues ?? {}), [year]: fn(cur) } }; });
@@ -185,11 +186,12 @@ function Dues({ finance, update, year, years, setYear, rotaractYearOf, rupees })
     const text = `Membership dues ${year} still pending:\n${pending.map((r) => `• ${r.m.name} – ₹${r.owed.toLocaleString('en-IN')}`).join('\n')}`;
     try { await navigator.clipboard.writeText(text); window.alert('Copied. Paste it in the club WhatsApp group or send it to the Treasurer.'); } catch { window.prompt('Copy this list:', text); }
   };
-  if (!(finance.members ?? []).some((m) => !m.left)) return <Empty title="Add members first.">The dues tracker lists everyone on the Members page.</Empty>;
+  if (!(finance.members ?? []).some((m) => !m.left)) return <><div className="adm-toolbar adm-pagebar">{tabs}</div><Empty title="Add members first.">The dues tracker lists everyone on the Members page.</Empty></>;
   return (
     <>
-      <div className="adm-toolbar">
-        <div className="adm-year"><span className="adm-label">Rotaract year</span><PillSelect options={years} value={year} ariaLabel="Rotaract year" onChange={setYear} /></div>
+      <div className="adm-toolbar adm-pagebar">
+        {tabs}
+        <PillSelect className="is-compact" options={years} value={year} ariaLabel="Rotaract year" onChange={setYear} />
         <label className="adm-dues-fee">Dues per member <span className="adm-brow-amount"><span aria-hidden="true">₹</span><input inputMode="decimal" aria-label={`Dues per member for ${year}`} value={fee || '0'} onFocus={(e) => e.target.select()} onChange={(e) => setDues((d) => ({ ...d, fee: e.target.value.replace(/[^\d.]/g, '').replace(/(\..*)\./g, '$1').replace(/^0+(?=\d)/, '') }))} /></span></label>
       </div>
       <div className="adm-stats adm-money adm-budget-stats">
@@ -232,13 +234,14 @@ function Dues({ finance, update, year, years, setYear, rotaractYearOf, rupees })
   );
 }
 
+const FILTERS = [['open', 'Open'], ['joined', 'Joined'], ['declined', 'Not joining'], ['all', 'All']];
 const STATUS = { new: ['New', 'blue'], contacted: ['Contacted', 'amber'], joined: ['Joined', 'green'], declined: ['Not joining', 'grey'] };
 // The local date a request arrived (it is stored in UTC).
 const localDay = (iso) => { const d = new Date(iso); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 export const daysSince = (iso, today) => Math.max(0, daysBetween(localDay(iso), today));
 const ago = (iso, today) => { const d = daysSince(iso, today); return d === 0 ? 'Today' : d === 1 ? 'Yesterday' : `${d} days ago`; };
 
-function Requests({ joins, setJoins, members, onJoined, notify, ready, error }) {
+function Requests({ tabs, joins, setJoins, members, onJoined, notify, ready, error }) {
   const [show, setShow] = useState('open');
   const [busy, setBusy] = useState(null);
   const today = todayIso();
@@ -252,8 +255,8 @@ function Requests({ joins, setJoins, members, onJoined, notify, ready, error }) 
       done?.();
     } catch (err) { notify(err.message); } finally { setBusy(null); }
   };
-  if (error) return <p className="adm-notice">Join requests couldn’t be loaded: {error}</p>;
-  if (!ready) return <p className="adm-notice">Join requests need saving switched on (GITHUB_TOKEN) and a key (FINANCE_KEY, or the admin password).</p>;
+  if (error) return <><div className="adm-toolbar adm-pagebar">{tabs}</div><p className="adm-notice">Join requests couldn’t be loaded: {error}</p></>;
+  if (!ready) return <><div className="adm-toolbar adm-pagebar">{tabs}</div><p className="adm-notice">Join requests need saving switched on (GITHUB_TOKEN) and a key (FINANCE_KEY, or the admin password).</p></>;
   const isOpen = (r) => r.status === 'new' || r.status === 'contacted';
   const shown = joins.filter((r) => (show === 'open' ? isOpen(r) : show === 'all' ? true : r.status === show));
   const seenBefore = (r) => joins.some((x) => x.id !== r.id && x.at < r.at && ((r.phone && x.phone === r.phone) || (r.email && x.email === r.email)));
@@ -261,11 +264,13 @@ function Requests({ joins, setJoins, members, onJoined, notify, ready, error }) 
   const welcome = (r) => `Hi ${firstName(r.name)}, thank you for applying to join the Rotaract Club of Khopoli! I'm from the club's board. When would be a good time for a quick chat?`;
   return (
     <>
-      <div className="adm-toolbar">
-        <Segmented label="Show" options={[['open', `Open (${joins.filter(isOpen).length})`], ['joined', 'Joined'], ['declined', 'Not joining'], ['all', 'All']]} value={show} onChange={setShow} />
-        <p className="adm-hint">Applications from the website’s Join page. Changes here are saved straight away.</p>
+      <div className="adm-toolbar adm-pagebar">
+        {tabs}
+        <PillSelect className="is-compact" options={FILTERS.map(([k, l]) => (k === 'open' ? `${l} (${joins.filter(isOpen).length})` : l))} ariaLabel="Show"
+          value={show === 'open' ? `Open (${joins.filter(isOpen).length})` : FILTERS.find(([k]) => k === show)[1]}
+          onChange={(v) => setShow(FILTERS.find(([, l]) => v.startsWith(l))[0])} />
       </div>
-      {!shown.length && <Empty title={show === 'open' ? 'No open requests.' : 'Nothing here yet.'}>New applications from the Join page appear here.</Empty>}
+      {!shown.length && <Empty title={show === 'open' ? 'No open requests.' : 'Nothing here yet.'}>Applications from the website’s Join page appear here. Changes to them are saved straight away.</Empty>}
       <ul className="adm-requests">
         {shown.map((r) => {
           const waiting = r.status === 'new' && daysSince(r.at, today) >= 3;
@@ -317,6 +322,7 @@ export default function MembersTab({ finance, update, team, joins, setJoins, joi
   const [year, setYear] = useState(thisYear);
   const current = editing ? members.find((m) => m.id === editing) : null;
   const newCount = joins.filter((r) => r.status === 'new').length;
+  const tabs = <Segmented label="Page" options={[['list', 'Members'], ['dues', 'Dues'], ['requests', newCount ? `Join requests (${newCount} new)` : 'Join requests']]} value={page} onChange={setPage} />;
 
   if (current) {
     return (
@@ -338,12 +344,9 @@ export default function MembersTab({ finance, update, team, joins, setJoins, joi
     <div className="adm-tab">
       <SectionHead title="Members" desc={`${plural(members.filter((m) => !m.left).length, 'active member')}. Private: stored encrypted, only visible here.`} />
       {!ready && <p className="adm-notice">The member list needs saving switched on (GITHUB_TOKEN) and a key (FINANCE_KEY, or the admin password).</p>}
-      <div className="adm-toolbar">
-        <Segmented label="Page" options={[['list', 'Members'], ['dues', 'Dues'], ['requests', newCount ? `Join requests (${newCount} new)` : 'Join requests']]} value={page} onChange={setPage} />
-      </div>
-      {page === 'list' && <MemberList finance={finance} update={update} team={team} year={thisYear} rotaractYearOf={rotaractYearOf} rupees={rupees} onEdit={(id) => { setEditing(id); window.scrollTo({ top: 0, behavior: 'smooth' }); }} />}
-      {page === 'dues' && <Dues finance={finance} update={update} year={year} years={years} setYear={setYear} rotaractYearOf={rotaractYearOf} rupees={rupees} />}
-      {page === 'requests' && <Requests joins={joins} setJoins={setJoins} members={members} onJoined={onJoined} notify={notify} ready={joinsReady} error={joinsError} />}
+      {page === 'list' && <MemberList tabs={tabs} finance={finance} update={update} team={team} year={thisYear} rotaractYearOf={rotaractYearOf} rupees={rupees} onEdit={(id) => { setEditing(id); window.scrollTo({ top: 0, behavior: 'smooth' }); }} />}
+      {page === 'dues' && <Dues tabs={tabs} finance={finance} update={update} year={year} years={years} setYear={setYear} rotaractYearOf={rotaractYearOf} rupees={rupees} />}
+      {page === 'requests' && <Requests tabs={tabs} joins={joins} setJoins={setJoins} members={members} onJoined={onJoined} notify={notify} ready={joinsReady} error={joinsError} />}
     </div>
   );
 }
