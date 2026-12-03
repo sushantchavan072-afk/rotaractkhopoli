@@ -2824,3 +2824,9 @@ body:has(.admin):not(:has(.adm-gate)) {
 .admin .adm-stat .adm-money-input input { min-width: 0; padding: 0; border: 0; border-bottom: 1.5px dashed transparent; border-radius: 0; background: transparent; box-shadow: none; color: var(--ink); font: inherit; letter-spacing: inherit; cursor: text; }
 .admin .adm-stat .adm-money-input input:hover, .admin .adm-stat .adm-money-input input:focus { border-bottom-color: var(--line-strong); box-shadow: none; outline: none; }
 @media (max-width: 700px) { .admin .adm-stat .adm-money-input { font-size: 2.1rem; } }
+
+/* Message bar: a fixed, soft corner instead of round ends, so a two-line message sits comfortably inside it
+   (one line still looks like a pill: the bar is 58px tall) */
+.adm-savebar, .adm-savebar.is-error { border-radius: 26px; padding-left: 22px; }
+.adm-savebar.is-error .adm-savebar-text, .adm-savebar.is-info .adm-savebar-text { line-height: 1.45; margin: 4px 0; -webkit-line-clamp: 3; }
+@media (max-width: 600px) { .adm-savebar, .adm-savebar.is-error { border-radius: 22px; padding-left: 18px; } }
