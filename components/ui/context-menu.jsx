@@ -1,7 +1,8 @@
 'use client';
 
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
+import { createPortal } from 'react-dom';
 
 /**
  * The site's own right-click menu: a compact white menu with labels on the left, keyboard shortcuts on the
@@ -152,7 +153,7 @@ function Menu({ items, at, onPick, onClose, depth = 0, onLeave, onEnter, labelle
 
   useLayoutEffect(() => {
     // Layout size, not the on-screen box: the opening zoom starts at 96%, which would make it look smaller.
-    setPos(place(at.x, at.y, box.current.offsetWidth, box.current.offsetHeight, at.altX));
+    setPos(place(at.right !== undefined ? Math.max(8, at.right - box.current.offsetWidth) : at.x, at.y, box.current.offsetWidth, box.current.offsetHeight, at.altX));
   }, [at]);
   // Take keyboard focus once placed (a hidden element can't be focused).
   const placed = Boolean(pos);
@@ -285,19 +286,77 @@ function Menu({ items, at, onPick, onClose, depth = 0, onLeave, onEnter, labelle
   );
 }
 
-export default function ContextMenu() {
-  const [menu, setMenu] = useState(null); // { items, at, key, leaving }
-  const router = useRouter();
-  const pathname = usePathname();
+/** An open menu ({ items, at, key, leaving }) that fades out when closed, and closes on a click elsewhere,
+ *  a scroll, a resize or leaving the window. Shared by the right-click menu and menu buttons. */
+function useMenuState(onClosed) {
+  const [menu, setMenu] = useState(null);
   // Closing fades the menu away first; it is removed once the fade has finished.
   const close = useCallback(() => setMenu((m) => (m && !m.leaving ? { ...m, leaving: true } : m)), []);
   const leaving = Boolean(menu?.leaving);
   useEffect(() => {
     if (!leaving) return undefined;
-    const t = window.setTimeout(() => setMenu((m) => (m?.leaving ? null : m)), FADE_MS);
+    const t = window.setTimeout(() => { setMenu((m) => (m?.leaving ? null : m)); onClosed?.(); }, FADE_MS);
     return () => window.clearTimeout(t);
-  }, [leaving]);
+  }, [leaving]); // eslint-disable-line react-hooks/exhaustive-deps
   const hueRef = useRef(0); // shared by the menu and its side menus, so the colours keep moving on
+  const openKey = menu && !menu.leaving ? menu.key : null;
+  useEffect(() => {
+    if (!openKey) return undefined;
+    const onDown = (e) => { if (!(e.target instanceof Element && e.target.closest('.ctx, [data-menu-button]'))) close(); };
+    // Scrolling closes the menu, but not a scroll that was already gliding (smooth or trackpad) when it opened.
+    const openedAt = performance.now();
+    const onScroll = (e) => { if (performance.now() - openedAt > 300 && !(e.target instanceof Element && e.target.closest('.ctx'))) close(); };
+    const onWheel = (e) => { if (!(e.target instanceof Element && e.target.closest('.ctx'))) close(); };
+    document.addEventListener('pointerdown', onDown, true);
+    window.addEventListener('scroll', onScroll, true);
+    window.addEventListener('wheel', onWheel, { passive: true });
+    window.addEventListener('resize', close);
+    window.addEventListener('blur', close);
+    return () => {
+      document.removeEventListener('pointerdown', onDown, true);
+      window.removeEventListener('scroll', onScroll, true);
+      window.removeEventListener('wheel', onWheel);
+      window.removeEventListener('resize', close);
+      window.removeEventListener('blur', close);
+    };
+  }, [openKey, close]);
+  return { menu, setMenu, close, leaving, hueRef };
+}
+
+/**
+ * A button that opens a menu in the right-click menu's style. items: [{ label, run, disabled?, key? }, { type: 'sep' }].
+ * align 'end' lines the menu's right edge up with the button's.
+ */
+export function MenuButton({ items, label, className = '', align = 'start', children }) {
+  const btn = useRef(null);
+  const id = useId();
+  const { menu, setMenu, close, leaving, hueRef } = useMenuState(() => btn.current?.focus({ preventScroll: true }));
+  const open = () => {
+    if (menu && !menu.leaving) { close(); return; }
+    const r = btn.current.getBoundingClientRect();
+    hueRef.current = Math.floor(Math.random() * HUES.length);
+    setMenu({ items, at: align === 'end' ? { right: r.right, y: r.bottom + 6, altX: r.right } : { x: r.left, y: r.bottom + 6, altX: r.right }, key: Date.now() });
+  };
+  return (
+    <>
+      <button
+        ref={btn} id={id} type="button" className={className} aria-label={label} title={label} aria-haspopup="menu" aria-expanded={Boolean(menu && !menu.leaving)}
+        data-menu-button="" onClick={open} onKeyDown={(e) => { if (e.key === 'ArrowDown') { e.preventDefault(); open(); } }}
+      >{children}</button>
+      {/* Drawn at the page's top level, like the right-click menu: inside the button's row it would be measured wrong. */}
+      {menu && createPortal(
+        <Menu key={menu.key} items={menu.items} at={menu.at} onClose={close} hueRef={hueRef} leaving={leaving} labelledBy={id}
+          onPick={(it) => { close(); it.run?.(); }} />,
+        document.body,
+      )}
+    </>
+  );
+}
+
+export default function ContextMenu() {
+  const { menu, setMenu, close, leaving, hueRef } = useMenuState();
+  const router = useRouter();
+  const pathname = usePathname();
 
   // Close whenever the page changes.
   const [lastPath, setLastPath] = useState(pathname);
@@ -329,29 +388,7 @@ export default function ContextMenu() {
     };
     document.addEventListener('contextmenu', onContext);
     return () => document.removeEventListener('contextmenu', onContext);
-  }, [router]);
-
-  const openKey = menu && !menu.leaving ? menu.key : null;
-  useEffect(() => {
-    if (!openKey) return undefined;
-    const onDown = (e) => { if (!(e.target instanceof Element && e.target.closest('.ctx'))) close(); };
-    // Scrolling closes the menu, but not a scroll that was already gliding (smooth or trackpad) when it opened.
-    const openedAt = performance.now();
-    const onScroll = (e) => { if (performance.now() - openedAt > 300 && !(e.target instanceof Element && e.target.closest('.ctx'))) close(); };
-    const onWheel = (e) => { if (!(e.target instanceof Element && e.target.closest('.ctx'))) close(); };
-    document.addEventListener('pointerdown', onDown, true);
-    window.addEventListener('scroll', onScroll, true);
-    window.addEventListener('wheel', onWheel, { passive: true });
-    window.addEventListener('resize', close);
-    window.addEventListener('blur', close);
-    return () => {
-      document.removeEventListener('pointerdown', onDown, true);
-      window.removeEventListener('scroll', onScroll, true);
-      window.removeEventListener('wheel', onWheel);
-      window.removeEventListener('resize', close);
-      window.removeEventListener('blur', close);
-    };
-  }, [openKey, close]);
+  }, [router, setMenu, hueRef]);
 
   if (!menu) return null;
   return (

@@ -2803,3 +2803,17 @@ body:has(.admin):not(:has(.adm-gate)) {
 /* Reimbursement form: the file picker's button in the site's style */
 .form-card input[type=file] { padding: 10px; }
 .form-card input[type=file]::file-selector-button { margin-right: 12px; padding: 9px 18px; border: 0; border-radius: 30px; background: var(--ink); color: #fff; font: 500 14px var(--font); cursor: pointer; }
+
+/* Hover hints (components/ui/tooltip.jsx): the right-click menu's look */
+.tip { position: fixed; z-index: 190; max-width: 260px; padding: 5px 10px; translate: -50% 0; background: #fff; border-radius: 8px; color: #1e1e1e; font: 500 12px/1.4 var(--font); box-shadow: 0 0 0 1px rgba(12, 12, 12, .08), 0 2px 6px rgba(12, 12, 12, .06), 0 12px 28px -12px rgba(12, 12, 12, .3); pointer-events: none; animation: tip-in .16s cubic-bezier(.2, .7, .2, 1); }
+.tip.is-above { translate: -50% -100%; }
+@keyframes tip-in { from { opacity: 0; transform: translateY(-3px); } }
+@media (prefers-reduced-motion: reduce) { .tip { animation: none; } }
+
+/* Finance header: year, download menu, add menu in one row */
+.pill-select.is-compact { min-width: 0; }
+.pill-select.is-compact .pill-select-btn { min-height: 44px; gap: 10px; padding: 4px 5px 4px 18px; font-size: 14.5px; }
+.pill-select.is-compact .pill-select-chev { width: 34px; height: 34px; }
+.adm-menu-icon { flex: none; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 1px solid var(--line-strong); border-radius: 50%; background: var(--surface); color: var(--ink); cursor: pointer; transition: border-color .2s, background-color .2s; }
+.adm-menu-icon:hover, .adm-menu-icon[aria-expanded='true'] { border-color: var(--ink); }
+.adm-menu-icon:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }

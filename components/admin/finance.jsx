@@ -4,8 +4,9 @@ import { useMemo, useState } from 'react';
 import { FaArrowDown, FaArrowUp, FaChevronLeft, FaDownload, FaPlus, FaTrashCan } from 'react-icons/fa6';
 import { DatePicker, PillSelect, Segmented } from '../ui';
 import { Empty, Field, SectionHead, monthLabel, niceDate, plural, tag, todayIso } from './shared';
-import Budgets, { headForAvenue, headsFor } from './budgets';
-import Reimbursements, { owedClaims } from './reimbursements';
+import Budgets, { headForAvenue, headsFor, spendingFor } from './budgets';
+import Reimbursements, { blankClaim, owedClaims } from './reimbursements';
+import { MenuButton } from '../ui/context-menu';
 
 /** The club's income and expenses (kept encrypted; only the signed-in admin page can read them). */
 
@@ -83,17 +84,25 @@ function EntryEditor({ entry, events, heads, onChange, onDelete, onClose }) {
   );
 }
 
-function downloadCsv(rows, year) {
+/** Saves rows (arrays of cells; [] = a blank line) as a CSV that Excel opens with ₹ and Marathi intact. */
+function saveCsv(name, rows) {
   const cell = (v) => `"${String(v ?? '').replaceAll('"', '""')}"`;
-  const head = ['Date', 'Type', 'Category', 'What for', 'Received from / Paid to', 'Mode', 'Reference', 'Event', 'Amount (INR)'];
-  const lines = rows.map((e) => [e.date, e.type === 'income' ? 'Income' : 'Expense', e.category, e.description, e.party, e.mode, e.reference, e.event, (e.type === 'income' ? 1 : -1) * Number(e.amount)].map(cell).join(','));
-  const blob = new Blob([`﻿${[head.map(cell).join(','), ...lines].join('\r\n')}`], { type: 'text/csv;charset=utf-8' });
-  const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: `rotaract-khopoli-finance-${year.replace('–', '-')}.csv` });
+  const blob = new Blob([`\ufeff${rows.map((r) => r.map(cell).join(',')).join('\r\n')}`], { type: 'text/csv;charset=utf-8' });
+  const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: `${name}.csv` });
   document.body.append(a);
   a.click();
   a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
+const CLAIM_STATUS = { pending: 'Waiting', approved: 'Approved', paid: 'Paid', rejected: 'Not approved' };
+const entryRows = (list) => [['Date', 'Type', 'Category', 'What for', 'Received from / Paid to', 'Mode', 'Reference', 'Event', 'Amount (INR)'],
+  ...list.map((e) => [e.date, e.type === 'income' ? 'Income' : 'Expense', e.category, e.description, e.party, e.mode, e.reference, e.event, (e.type === 'income' ? 1 : -1) * Number(e.amount)])];
+const budgetRows = (finance, year, rotaractYearOf) => {
+  const { byHead } = spendingFor(finance.entries, year, rotaractYearOf);
+  return [['Avenue', 'Budget (INR)', 'Spent (INR)', 'Left (INR)'], ...headsFor(finance, year).map((h) => { const spent = byHead[h.code]?.spent ?? 0; return [h.name, Number(h.amount) || 0, spent, (Number(h.amount) || 0) - spent]; })];
+};
+const claimRows = (list, heads) => [['Date of the bill', 'Who paid', 'What for', 'Event', 'Avenue budget', 'Category', 'Amount (INR)', 'Status', 'Note'],
+  ...list.map((c) => [c.date, c.person, c.description, c.event, heads.find((h) => h.code === c.avenue)?.name, c.category, Number(c.amount), CLAIM_STATUS[c.status], c.note])];
 
 function Breakdown({ title, rows, total, tone }) {
   return (
@@ -147,6 +156,23 @@ export default function FinanceTab({ finance, events, update, ready, page, setPa
   }
 
   const current = editing ? entries.find((e) => e.id === editing) : null;
+  const addClaim = () => { const c = blankClaim(); update((f) => ({ ...f, claims: [c, ...(f.claims ?? [])] })); setPage('claims'); setClaim(c.id); window.scrollTo({ top: 0, behavior: 'smooth' }); };
+  // Download menu: each part of the year on its own, or everything in one file.
+  const file = (what) => `rotaract-khopoli-${what}-${year.replace('–', '-')}`;
+  const sorted = [...inYear].sort((a, b) => a.date.localeCompare(b.date));
+  const yearClaims = (finance.claims ?? []).filter((c) => c.date && rotaractYearOf(c.date) === year).sort((a, b) => a.date.localeCompare(b.date));
+  const heads = headsFor(finance, year);
+  const downloads = [
+    { label: 'Income and expenses', disabled: !sorted.length, run: () => saveCsv(file('income-expenses'), entryRows(sorted)) },
+    { label: 'Reimbursements', disabled: !yearClaims.length, run: () => saveCsv(file('reimbursements'), claimRows(yearClaims, heads)) },
+    { label: 'Avenue budgets', run: () => saveCsv(file('budgets'), budgetRows(finance, year, rotaractYearOf)) },
+    { type: 'sep' },
+    { label: `Everything for ${year}`, run: () => saveCsv(file('finance'), [
+      [`Rotaract Club of Khopoli: finance ${year}`], [],
+      ['Opening balance (INR)', Number(opening || 0)], ['Income (INR)', income], ['Expenses (INR)', expense], ['Balance (INR)', Number(opening || 0) + income - expense], [],
+      ['INCOME AND EXPENSES'], ...entryRows(sorted), [], ['AVENUE BUDGETS'], ...budgetRows(finance, year, rotaractYearOf), [], ['REIMBURSEMENTS'], ...claimRows(yearClaims, heads),
+    ]) },
+  ];
   const add = (type) => {
     const entry = blankEntry(type);
     update((f) => ({ ...f, entries: [entry, ...f.entries] }));
@@ -178,8 +204,14 @@ export default function FinanceTab({ finance, events, update, ready, page, setPa
   return (
     <div className="adm-tab">
       <SectionHead title="Finance" desc="The club’s income, expenses, budgets and reimbursements. Private: stored encrypted, only visible here.">
-        <button type="button" className="adm-btn" onClick={() => add('income')}><FaPlus size={12} aria-hidden="true" /> Income</button>
-        <button type="button" className="adm-btn is-ghost" onClick={() => add('expense')}><FaPlus size={12} aria-hidden="true" /> Expense</button>
+        <PillSelect className="is-compact" options={years} value={year} ariaLabel="Rotaract year" onChange={setYear} />
+        <MenuButton label="Download for Excel" className="adm-menu-icon" align="end" items={downloads}><FaDownload size={14} aria-hidden="true" /></MenuButton>
+        <MenuButton label="Add" className="adm-btn" align="end" items={[
+          { label: 'Income (money in)', run: () => add('income') },
+          { label: 'Expense (money out)', run: () => add('expense') },
+          { type: 'sep' },
+          { label: 'Reimbursement claim', run: addClaim },
+        ]}><FaPlus size={12} aria-hidden="true" /> Add</MenuButton>
       </SectionHead>
       {!ready && <p className="adm-notice">The finance sheet needs saving switched on (GITHUB_TOKEN) and a key (FINANCE_KEY, or the admin password). See REMAINING-TASKS.md.</p>}
 
@@ -189,15 +221,6 @@ export default function FinanceTab({ finance, events, update, ready, page, setPa
       {page === 'claims' ? (
         <Reimbursements finance={finance} update={update} events={events} people={people} categories={EXPENSE_CATEGORIES} rupees={rupees} rotaractYearOf={rotaractYearOf} editing={claim} setEditing={setClaim} />
       ) : (<>
-      <div className="adm-toolbar">
-        <div className="adm-year">
-          <span className="adm-label">Rotaract year</span>
-          <PillSelect options={years} value={year} ariaLabel="Rotaract year" onChange={setYear} />
-        </div>
-        {page === 'sheet' && <button type="button" className="adm-btn is-ghost is-small" disabled={!inYear.length} onClick={() => downloadCsv([...inYear].sort((a, b) => a.date.localeCompare(b.date)), year)}>
-          <FaDownload size={12} aria-hidden="true" /> Download for Excel (CSV)
-        </button>}
-      </div>
 
       {page === 'budgets' ? (
         <Budgets

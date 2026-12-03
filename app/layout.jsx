@@ -6,6 +6,7 @@ import MouseTrail from '@/components/ui/mouse-trail';
 import CustomCursor from '@/components/ui/custom-cursor';
 import AskLauncher from '@/components/ui/ask-launcher';
 import ContextMenu from '@/components/ui/context-menu';
+import Tooltips from '@/components/ui/tooltip';
 import {club, SITE_URL} from '../data/club';
 import {siteJsonLd, ldJson} from '../lib/seo';
 
@@ -41,6 +42,7 @@ export default function RootLayout({ children }){
         <Footer/>
         <AskLauncher/>
         <ContextMenu/>
+        <Tooltips/>
         <ScrollReveal/>
         <CustomCursor/>
         {process.env.VERCEL && <Analytics/>}
