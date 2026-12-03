@@ -1,4 +1,4 @@
-import { currentUser, sameOrigin, json } from '../../../../lib/admin/auth';
+import { isAdmin, sameOrigin, json } from '../../../../lib/admin/auth';
 import { githubConfigured, GitHubError } from '../../../../lib/admin/github';
 import { financeReady, LockedError } from '../../../../lib/admin/finance';
 import { listClaimRequests, removeClaimRequest } from '../../../../lib/admin/claim-requests';
@@ -16,14 +16,14 @@ const failed = (e) => {
 };
 
 export async function GET(request) {
-  if (!(await currentUser(request))) return json({ error: 'Please sign in again.' }, 401);
+  if (!isAdmin(request)) return json({ error: 'Please sign in again.' }, 401);
   if (!githubConfigured() || !financeReady()) return json({ requests: [] });
   try { return json({ requests: await listClaimRequests() }); } catch (e) { return failed(e); }
 }
 
 export async function POST(request) {
   if (!sameOrigin(request)) return json({ error: 'Not allowed.' }, 403);
-  if (!(await currentUser(request))) return json({ error: 'Please sign in again.' }, 401);
+  if (!isAdmin(request)) return json({ error: 'Please sign in again.' }, 401);
   const { id } = await request.json().catch(() => ({}));
   if (typeof id !== 'string' || !/^[a-z0-9-]{4,40}$/.test(id)) return json({ error: 'That request was not found.' }, 400);
   try { return json({ requests: await removeClaimRequest(id) }); } catch (e) { return failed(e); }

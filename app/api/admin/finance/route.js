@@ -1,4 +1,4 @@
-import { currentUser, sameOrigin, json } from '../../../../lib/admin/auth';
+import { isAdmin, sameOrigin, json } from '../../../../lib/admin/auth';
 import { githubConfigured, readText, commitFiles, ConflictError, GitHubError } from '../../../../lib/admin/github';
 import { InvalidError } from '../../../../lib/admin/validate';
 import { FINANCE_FILE, financeReady, encrypt, decrypt, emptyFinance, cleanFinance, LockedError } from '../../../../lib/admin/finance';
@@ -21,7 +21,7 @@ const failed = (e) => {
 };
 
 export async function GET(request) {
-  if (!(await currentUser(request))) return json({ error: 'Please sign in again.' }, 401);
+  if (!isAdmin(request)) return json({ error: 'Please sign in again.' }, 401);
   if (!githubConfigured() || !financeReady()) return json({ finance: emptyFinance(), base: null, ready: false });
   try {
     const file = await readText(FINANCE_FILE);
@@ -33,8 +33,7 @@ export async function GET(request) {
 
 export async function POST(request) {
   if (!sameOrigin(request)) return json({ error: 'Not allowed.' }, 403);
-  const user = await currentUser(request);
-  if (!user) return json({ error: 'Please sign in again.' }, 401);
+  if (!isAdmin(request)) return json({ error: 'Please sign in again.' }, 401);
   if (!githubConfigured()) return json({ error: 'Saving is not switched on yet: GITHUB_TOKEN is not set in Vercel.' }, 503);
   const body = await request.json().catch(() => null);
   if (!body) return json({ error: 'The request was not understood.' }, 400);
@@ -43,7 +42,7 @@ export async function POST(request) {
     const current = await readText(FINANCE_FILE);
     if ((current?.sha ?? null) !== (body.base ?? null)) throw new ConflictError(FINANCE_FILE);
     if (current) decrypt(current.text); // never overwrite records that the current key can't open
-    const { commit, shas } = await commitFiles([{ path: FINANCE_FILE, content: encrypt(data) }], `Admin page: update the finance sheet (by ${user.name})\n\nSaved from the website's admin page (encrypted).`, current ? { [FINANCE_FILE]: current.sha } : {});
+    const { commit, shas } = await commitFiles([{ path: FINANCE_FILE, content: encrypt(data) }], 'Admin page: update the finance sheet\n\nSaved from the website\'s admin page (encrypted).', current ? { [FINANCE_FILE]: current.sha } : {});
     return json({ ok: true, commit, base: shas[FINANCE_FILE] });
   } catch (e) {
     return failed(e);

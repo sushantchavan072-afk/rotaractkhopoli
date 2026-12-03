@@ -1,4 +1,4 @@
-import { currentUser, sameOrigin, json } from '../../../../lib/admin/auth';
+import { isAdmin, sameOrigin, json } from '../../../../lib/admin/auth';
 import { githubConfigured, listCommits, readJson, commitFiles, GitHubError } from '../../../../lib/admin/github';
 import { InvalidError } from '../../../../lib/admin/validate';
 import { FILES, CLEAN, toFile } from '../../../../lib/admin/content';
@@ -22,7 +22,7 @@ const failed = (e) => {
 };
 
 export async function GET(request) {
-  if (!(await currentUser(request))) return json({ error: 'Please sign in again.' }, 401);
+  if (!isAdmin(request)) return json({ error: 'Please sign in again.' }, 401);
   if (!githubConfigured()) return json({ saves: [] });
   try {
     return json({ saves: await listCommits('data/content', 12) });
@@ -33,8 +33,7 @@ export async function GET(request) {
 
 export async function POST(request) {
   if (!sameOrigin(request)) return json({ error: 'Not allowed.' }, 403);
-  const user = await currentUser(request);
-  if (!user) return json({ error: 'Please sign in again.' }, 401);
+  if (!isAdmin(request)) return json({ error: 'Please sign in again.' }, 401);
   if (!githubConfigured()) return json({ error: 'Saving is not switched on yet: GITHUB_TOKEN is not set in Vercel.' }, 503);
   const { sha, label } = await request.json().catch(() => ({}));
   if (typeof sha !== 'string' || !/^[0-9a-f]{7,40}$/.test(sha)) return json({ error: 'That version was not found.' }, 400);
@@ -47,7 +46,7 @@ export async function POST(request) {
     }
     if (!files.length) return json({ error: 'That version has no content to restore.' }, 422);
     const when = typeof label === 'string' ? label.replace(/\s+/g, ' ').trim().slice(0, 60) : '';
-    const { commit } = await commitFiles(files, `Admin page: go back to an earlier version${when ? ` (${when})` : ''} (by ${user.name})\n\nRestored from ${sha.slice(0, 7)} on the website's admin page.`);
+    const { commit } = await commitFiles(files, `Admin page: go back to an earlier version${when ? ` (${when})` : ''}\n\nRestored from ${sha.slice(0, 7)} on the website's admin page.`);
     return json({ ok: true, commit });
   } catch (e) {
     return failed(e);

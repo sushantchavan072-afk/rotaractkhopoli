@@ -1,4 +1,4 @@
-import { currentUser, sameOrigin, json } from '../../../../lib/admin/auth';
+import { isAdmin, sameOrigin, json } from '../../../../lib/admin/auth';
 import { githubConfigured, readJson, listFiles, commitFiles, ConflictError, GitHubError } from '../../../../lib/admin/github';
 import { cleanUploads, InvalidError } from '../../../../lib/admin/validate';
 import { FILES, CLEAN, LABEL, toFile } from '../../../../lib/admin/content';
@@ -30,7 +30,7 @@ const problem = (e) => {
 };
 
 export async function GET(request) {
-  if (!(await currentUser(request))) return json({ error: 'Please sign in again.' }, 401);
+  if (!isAdmin(request)) return json({ error: 'Please sign in again.' }, 401);
   if (!githubConfigured()) return notReady();
   try {
     const kinds = Object.keys(FILES);
@@ -51,8 +51,7 @@ export async function GET(request) {
 
 export async function POST(request) {
   if (!sameOrigin(request)) return json({ error: 'Not allowed.' }, 403);
-  const user = await currentUser(request);
-  if (!user) return json({ error: 'Please sign in again.' }, 401);
+  if (!isAdmin(request)) return json({ error: 'Please sign in again.' }, 401);
   if (!githubConfigured()) return notReady();
   const raw = await request.text();
   if (raw.length > MAX_BODY) return json({ error: 'Too many photos in one save. Please save after every few photos.' }, 413);
@@ -74,7 +73,7 @@ export async function POST(request) {
     if (uploads.length) parts.push(`${uploads.length} photo${uploads.length > 1 ? 's' : ''}`);
     if (!files.length && !uploads.length) return json({ error: 'There is nothing to save.' }, 400);
     const note = typeof body.note === 'string' ? body.note.replace(/\s+/g, ' ').trim().slice(0, 120) : '';
-    const message = `Admin page: update ${parts.join(', ')}${note ? ` (${note})` : ''} (by ${user.name})\n\nSaved from the website's admin page.`;
+    const message = `Admin page: update ${parts.join(', ')}${note ? ` (${note})` : ''}\n\nSaved from the website's admin page.`;
     const { commit, shas } = await commitFiles([...files, ...uploads], message, expected);
     const base = Object.fromEntries(Object.entries(FILES).filter(([k]) => body[k] !== undefined).map(([k, path]) => [k, shas[path]]));
     return json({ ok: true, commit, base });

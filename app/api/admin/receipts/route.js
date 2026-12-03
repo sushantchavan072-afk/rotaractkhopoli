@@ -1,5 +1,5 @@
 import { randomBytes } from 'node:crypto';
-import { currentUser, sameOrigin, json } from '../../../../lib/admin/auth';
+import { isAdmin, sameOrigin, json } from '../../../../lib/admin/auth';
 import { githubConfigured, readText, commitFiles, GitHubError } from '../../../../lib/admin/github';
 import { financeReady, encrypt, decrypt, LockedError, receiptPath as file, isJpeg } from '../../../../lib/admin/finance';
 
@@ -15,7 +15,7 @@ export const maxDuration = 60;
 const MAX = 3 * 1024 * 1024; // base64 characters
 
 export async function GET(request) {
-  if (!(await currentUser(request))) return json({ error: 'Please sign in again.' }, 401);
+  if (!isAdmin(request)) return json({ error: 'Please sign in again.' }, 401);
   const id = new URL(request.url).searchParams.get('id') ?? '';
   if (!/^[a-z0-9-]{6,40}$/.test(id)) return json({ error: 'Not found.' }, 404);
   try {
@@ -31,7 +31,7 @@ export async function GET(request) {
 
 export async function POST(request) {
   if (!sameOrigin(request)) return json({ error: 'Not allowed.' }, 403);
-  if (!(await currentUser(request))) return json({ error: 'Please sign in again.' }, 401);
+  if (!isAdmin(request)) return json({ error: 'Please sign in again.' }, 401);
   if (!githubConfigured() || !financeReady()) return json({ error: 'Saving receipts needs GITHUB_TOKEN and a key (FINANCE_KEY, or the admin password).' }, 503);
   const body = await request.json().catch(() => null);
   const data = typeof body?.data === 'string' ? body.data : '';
