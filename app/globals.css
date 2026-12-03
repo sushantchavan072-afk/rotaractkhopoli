@@ -2848,3 +2848,13 @@ body:has(.admin):not(:has(.adm-gate)) {
 .adm-savebar:not(:has(.adm-savebar-actions)) { padding-right: 22px; }
 .adm-savebar:not(:has(.adm-savebar-actions)) .adm-savebar-text { text-align: left; }
 @media (max-width: 600px) { .adm-savebar:not(:has(.adm-savebar-actions)) { padding-right: 18px; } }
+
+/* Collapsing the side menu: the page content takes its final width at once, so it is laid out once per click
+   instead of on every frame (that was the lag); only the white panel animates, hiding what sticks out meanwhile.
+   272px / 80px = the menu column, 22px = the gap, 66px = the panel's side padding and border (see above). */
+@media (min-width: 961px) {
+  .adm-app { container-type: inline-size; }
+  .adm-panel { overflow-x: clip; }
+  .adm-panel .adm-main > .adm-view { width: calc(100cqw - 272px - 22px - 66px); }
+  .adm-app.is-collapsed .adm-panel .adm-main > .adm-view { width: calc(100cqw - 80px - 22px - 66px); }
+}
