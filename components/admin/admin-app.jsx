@@ -133,6 +133,7 @@ export default function AdminApp() {
   const [restoring, setRestoring] = useState(null);
   const [financeBase, setFinanceBase] = useState(null);
   const [financeReady, setFinanceReady] = useState(true);
+  const [financeError, setFinanceError] = useState('');
 
   const loadHistory = useCallback(() => {
     api('GET', '/api/admin/history').then((h) => setHistory(h.saves)).catch(() => setHistory([]));
@@ -150,6 +151,7 @@ export default function AdminApp() {
       if (f.error) setMessage({ kind: 'error', text: f.error.message });
       setFinanceBase(f.base ?? null);
       setFinanceReady(!f.error && f.ready !== false);
+      setFinanceError(f.error?.message ?? '');
       const data = forEditing(c, f.error ? null : f.finance);
       setDraft(data);
       setSaved(snapshot(data));
@@ -506,10 +508,10 @@ export default function AdminApp() {
           {view === 'site' && <DetailsTab site={draft.site} update={update('site')} />}
           {view === 'members' && (draft.finance
             ? <MembersTab finance={draft.finance} update={update('finance')} team={draft.team} joins={joins} setJoins={setJoins} joinsReady={joinsReady} joinsError={joinsError} notify={notify} rupees={rupees} rotaractYearOf={rotaractYearOf} page={membersPage} setPage={setMembersPage} ready={financeReady && status.canSave} />
-            : <p className="adm-notice">The member list couldn’t be opened. {message?.text}</p>)}
+            : <p className="adm-notice">The member list couldn’t be opened. {financeError}</p>)}
           {view === 'finance' && (draft.finance
             ? <FinanceTab finance={draft.finance} events={draft.events} update={update('finance')} ready={financeReady && status.canSave} page={financePage} setPage={setFinancePage} people={people} />
-            : <p className="adm-notice">The finance sheet couldn’t be opened. {message?.text}</p>)}
+            : <p className="adm-notice">The finance sheet couldn’t be opened. {financeError}</p>)}
           </div>
         </div>
         </div>

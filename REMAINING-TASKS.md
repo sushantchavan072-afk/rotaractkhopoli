@@ -68,12 +68,13 @@ It works on phones (tab bar at the bottom) and computers (side menu); **Ctrl+S**
 1. **A GitHub key** (made once, by the GitHub account that owns the repository):
    1. On github.com, click your profile photo → **Settings → Developer settings → Personal access tokens → Fine-grained tokens → Generate new token**.
    2. Name it `Rotaract website admin`. Set **Expiration** to the longest allowed (for example one year) and put a reminder in your calendar to renew it.
-   3. Under **Repository access**, choose **Only select repositories** and pick the website's repository (`rotaractkhopolii`).
+   3. Under **Repository access**, choose **Only select repositories** and pick the website's repository (`rotaractkhopoli`).
    4. Under **Permissions → Repository permissions**, set **Contents** to **Read and write**. Leave everything else as it is.
    5. Press **Generate token** and copy it (it is shown only once).
 2. In **Vercel → Project → Settings → Environment Variables**, add (for Production):
    - Key `GITHUB_TOKEN`, Value: the key from step 1.
    - Key `ADMIN_PASSWORD`, Value: a password for the board, at least 12 characters (for example four random words). Share it only with board members.
+   - Key `GITHUB_REPO`, Value: `owner/name` of the website's repository (today `sushantchavan072-afk/rotaractkhopoli`). Vercel fills this in by itself, so it is only needed if the site is hosted somewhere else or the repository moves.
 3. Go to **Deployments → ⋯ → Redeploy**, then open **/admin** on the site and sign in.
 
 Good to know:

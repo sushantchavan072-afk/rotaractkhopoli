@@ -192,7 +192,7 @@ function Dues({ tabs, finance, update, year, years, setYear, rotaractYearOf, rup
       <div className="adm-toolbar adm-pagebar">
         {tabs}
         <PillSelect className="is-compact" options={years} value={year} ariaLabel="Rotaract year" onChange={setYear} />
-        <label className="adm-dues-fee"><span className="adm-dues-amount">₹<input inputMode="decimal" aria-label={`Dues per member for ${year}`} title="Click to change" value={fee || '0'} style={{ width: `${String(fee || '0').length + 0.4}ch` }} onFocus={(e) => e.target.select()} onChange={(e) => setDues((d) => ({ ...d, fee: e.target.value.replace(/[^\d.]/g, '').replace(/(\..*)\./g, '$1').replace(/^0+(?=\d)/, '') }))} /></span><span className="adm-dues-label">Dues per member</span></label>
+        <label className="adm-dues-fee"><span className="adm-dues-amount">₹<input inputMode="decimal" aria-label={`Dues per member for ${year}`} title="Click to change" value={finance.dues?.[year]?.fee || '0'} style={{ width: `${String(finance.dues?.[year]?.fee || '0').length + 0.4}ch` }} onFocus={(e) => e.target.select()} onChange={(e) => setDues((d) => ({ ...d, fee: e.target.value.replace(/[^\d.]/g, '').replace(/(\..*)\./g, '$1').replace(/^0+(?=\d)/, '') }))} /></span><span className="adm-dues-label">Dues per member</span></label>
       </div>
       <div className="adm-stats adm-money adm-budget-stats">
         <div className="adm-stat is-static"><span className="adm-stat-label">Collected</span><strong className={collected ? 'is-in' : ''}>{rupees(collected)}</strong><span className="adm-stat-sub">{rows.length - pending.length} of {rows.length} paid</span></div>

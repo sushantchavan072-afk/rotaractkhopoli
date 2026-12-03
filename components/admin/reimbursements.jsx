@@ -88,7 +88,8 @@ export default function Reimbursements({ finance, update, events, people, catego
   const setClaims = (fn) => update((f) => ({ ...f, claims: fn(f.claims ?? []) }));
   // Requests sent from the website's /reimbursement page. Hidden once a claim points to them.
   const [requests, setRequests] = useState([]);
-  useEffect(() => { api('GET', '/api/admin/claim-requests').then((r) => setRequests(r.requests ?? []), () => {}); }, []);
+  const [requestsError, setRequestsError] = useState('');
+  useEffect(() => { api('GET', '/api/admin/claim-requests').then((r) => setRequests(r.requests ?? []), (err) => setRequestsError(err.message)); }, []);
   const setClaim = (id, patch) => setClaims((list) => list.map((c) => (c.id === id ? { ...c, ...patch } : c)));
 
   if (current) {
@@ -144,6 +145,7 @@ export default function Reimbursements({ finance, update, events, people, catego
         <div className="adm-stat is-static"><span className="adm-stat-label">Paid back this year</span><strong>{rupees(paidThisYear)}</strong><span className="adm-stat-sub">{rotaractYearOf(today)}</span></div>
       </div>
 
+      {requestsError && <p className="adm-notice">Couldn’t load requests from the website: {requestsError}</p>}
       {inbox.length > 0 && (
         <section className="adm-card">
           <h3>From the website ({inbox.length})</h3>

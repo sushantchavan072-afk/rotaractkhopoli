@@ -86,7 +86,8 @@ function EntryEditor({ entry, events, heads, onChange, onDelete, onClose }) {
 
 /** Saves rows (arrays of cells; [] = a blank line) as a CSV that Excel opens with ₹ and Marathi intact. */
 function saveCsv(name, rows) {
-  const cell = (v) => `"${String(v ?? '').replaceAll('"', '""')}"`;
+  // Text that starts like a formula gets a ' so Excel shows it instead of running it (claims come from the public form).
+  const cell = (v) => (typeof v === 'number' ? String(v) : `"${String(v ?? '').replace(/^[=+\-@\t\r]/, "'$&").replaceAll('"', '""')}"`);
   const blob = new Blob([`\ufeff${rows.map((r) => r.map(cell).join(',')).join('\r\n')}`], { type: 'text/csv;charset=utf-8' });
   const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: `${name}.csv` });
   document.body.append(a);
