@@ -338,7 +338,7 @@ export function Footer() {
           <span>© {new Date().getFullYear()} {club.name} · Club ID {club.clubId} · {club.district}</span>
           <SocialLinks />
           <a href={`mailto:${clubEmail}`} className="footer-mail"><Mail size={15} aria-hidden="true" /> {clubEmail}</a>
-          <span className="footer-credit">Made with <Heart className="footer-heart" aria-label="love" /> by Gargi Gaikwad</span>
+          <span className="footer-credit">Made with <Heart className="footer-heart" aria-label="love" /> by <a href="https://gargigaikwad.vercel.app/" target="_blank" rel="noopener">Gargi Gaikwad</a></span>
         </div>
       </div>
     </footer>
