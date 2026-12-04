@@ -2858,3 +2858,9 @@ body:has(.admin):not(:has(.adm-gate)) {
   .adm-panel .adm-main > .adm-view { width: calc(100cqw - 272px - 22px - 66px); }
   .adm-app.is-collapsed .adm-panel .adm-main > .adm-view { width: calc(100cqw - 80px - 22px - 66px); }
 }
+
+/* Overview's month picker fills the row on phones (no gap on the right) */
+@media (max-width: 700px) {
+  .adm-section-actions:has(> .adm-month-filter), .adm-month-filter { flex: 1 1 100%; }
+  .adm-month-filter .pill-select { display: block; width: 100%; min-width: 0; }
+}
