@@ -2864,3 +2864,20 @@ body:has(.admin):not(:has(.adm-gate)) {
   .adm-section-actions:has(> .adm-month-filter), .adm-month-filter { flex: 1 1 100%; }
   .adm-month-filter .pill-select { display: block; width: 100%; min-width: 0; }
 }
+
+/* ---------- UI sweep: read everything in full, easy to tap on phones ---------- */
+/* Names, dates and roles wrap instead of being cut off with "…" */
+.adm-stat-sub, .adm-row-text > strong, .adm-row-text > span:not(.adm-badges), .adm-next-text strong, .adm-next-text span,
+.adm-podium-person span, .adm-dues-who strong, .adm-budget-events li > :first-child, .adm-brow-name { white-space: normal; text-overflow: clip; overflow-wrap: break-word; }
+/* The tiny ✕ on a role chip gets a finger-sized tap area (the icon stays small) */
+.adm-chip button { position: relative; }
+.adm-chip button::after { content: ''; position: absolute; inset: -12px -8px; }
+/* Contact details: the whole row (icon, label, address) opens the email, call or map */
+.contact-methods li { position: relative; }
+.contact-methods a::after { content: ''; position: absolute; inset: 0; }
+@media (max-width: 700px) {
+  .adm-tile-btn { width: 36px; height: 36px; }
+  /* A field or filter alone on its row fills it */
+  .admin .adm-inline input { flex: 1 1 100%; max-width: none; }
+  .adm-pagebar > .pill-select.is-compact:last-child { flex: 1 1 100%; }
+}
